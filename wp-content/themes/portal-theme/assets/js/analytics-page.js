@@ -1,12 +1,7 @@
 (function () {
-	'use strict';
-
 	var modal = document.getElementById('analytics-task-modal');
-	if (!modal) {
-		return;
-	}
-	var shell = modal.querySelector('.analytics-modal__shell');
-	var backdrop = modal.querySelector('.analytics-modal__backdrop');
+	var shell = modal ? modal.querySelector('.analytics-modal__shell') : null;
+	var backdrop = modal ? modal.querySelector('.analytics-modal__backdrop') : null;
 
 	function closeModal() {
 		if (!modal) {
@@ -20,7 +15,7 @@
 	}
 
 	function openModal(taskId) {
-		if (!shell || !taskId) {
+		if (!modal || !shell || !taskId) {
 			return;
 		}
 		var tmpl = document.getElementById('analytics-task-detail-' + taskId);
@@ -31,7 +26,6 @@
 		shell.appendChild(tmpl.content.cloneNode(true));
 		modal.hidden = false;
 		document.body.style.overflow = 'hidden';
-
 		var closeBtn = shell.querySelector('.analytics-modal__close');
 		if (closeBtn) {
 			closeBtn.addEventListener('click', closeModal);
@@ -40,12 +34,12 @@
 
 	document.addEventListener('click', function (e) {
 		var btn = e.target.closest('.analytics-task-card__show');
-		if (btn) {
-			e.preventDefault();
-			var card = btn.closest('.analytics-task-card');
-			var id = card ? card.getAttribute('data-task-id') : '';
-			openModal(id);
+		if (!btn) {
+			return;
 		}
+		e.preventDefault();
+		var card = btn.closest('.analytics-task-card');
+		openModal(card ? card.getAttribute('data-task-id') : '');
 	});
 
 	if (backdrop) {
@@ -58,18 +52,49 @@
 		}
 	});
 
-	(function openTaskFromUrl() {
-		try {
-			var params = new URLSearchParams(window.location.search);
-			var taskId = params.get('open_task');
-			if (!taskId) {
-				return;
+	var params = new URLSearchParams(window.location.search);
+	var taskId = params.get('open_task');
+	if (taskId) {
+		var taskCard = document.getElementById('analytics-task-' + taskId);
+		if (taskCard && taskCard.scrollIntoView) {
+			taskCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+		}
+		openModal(taskId);
+	}
+
+	var filters = document.querySelector('.analytics-org-filters');
+	if (!filters) {
+		return;
+	}
+
+	var buttons = filters.querySelectorAll('.analytics-org-filter');
+	var cards = document.querySelectorAll('.analytics-task-card');
+	var empty = document.querySelector('.analytics-org-empty');
+	var current = 'all';
+
+	function apply() {
+		var visible = 0;
+		cards.forEach(function (card) {
+			var show = current === 'all' || (card.getAttribute('data-org') || '') === current;
+			card.classList.toggle('is-org-hidden', !show);
+			if (show) {
+				visible += 1;
 			}
-			var taskCard = document.getElementById('analytics-task-' + taskId);
-			if (taskCard && typeof taskCard.scrollIntoView === 'function') {
-				taskCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
-			}
-			openModal(taskId);
-		} catch (e) {}
-	})();
+		});
+		buttons.forEach(function (btn) {
+			var on = btn.getAttribute('data-org') === current;
+			btn.classList.toggle('is-active', on);
+			btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+		});
+		if (empty) {
+			empty.hidden = cards.length === 0 || visible > 0;
+		}
+	}
+
+	buttons.forEach(function (btn) {
+		btn.addEventListener('click', function () {
+			current = btn.getAttribute('data-org') || 'all';
+			apply();
+		});
+	});
 })();

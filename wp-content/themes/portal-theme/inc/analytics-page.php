@@ -5,79 +5,45 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'PORTAL_THEME_ANALYTICS_PAGE_REPUBLISH_VER' ) ) {
-	
 	define( 'PORTAL_THEME_ANALYTICS_PAGE_REPUBLISH_VER', 1 );
 }
 
-if ( ! function_exists( 'portal_theme_is_analytics_page' ) ) {
-	
-	function portal_theme_is_analytics_page() {
-		if ( is_admin() ) {
-			return false;
-		}
-		if ( is_page_template( 'page-analytics.php' ) ) {
-			return true;
-		}
-		if ( function_exists( 'portal_theme_analytics_get_page_id' ) ) {
-			$aid = portal_theme_analytics_get_page_id();
-			if ( $aid && is_singular( 'page' ) && (int) get_queried_object_id() === $aid ) {
-				return true;
-			}
-		}
-		$page_id = 0;
-		if ( is_singular( 'page' ) ) {
-			$page_id = (int) get_queried_object_id();
-		}
-		if ( $page_id <= 0 ) {
-			global $post;
-			if ( isset( $post ) && $post instanceof WP_Post && 'page' === $post->post_type ) {
-				$page_id = (int) $post->ID;
-			}
-		}
-		if ( $page_id <= 0 ) {
-			return false;
-		}
-		$meta = get_post_meta( $page_id, '_wp_page_template', true );
-		if ( is_string( $meta ) && $meta !== '' && 'default' !== $meta ) {
-			if ( 'page-analytics.php' === $meta || 'templates/page-analytics.php' === $meta || 'page-analytics.php' === basename( $meta ) ) {
-				return true;
-			}
-		}
-		$p = get_post( $page_id );
-		if ( $p instanceof WP_Post && 'analytics' === $p->post_name && locate_template( 'page-analytics.php', false, false ) ) {
-			return true;
-		}
+function portal_theme_is_analytics_page() {
+	if ( is_admin() ) {
 		return false;
 	}
+	if ( is_page_template( 'page-analytics.php' ) ) {
+		return true;
+	}
+	$aid = portal_theme_analytics_get_page_id();
+	return $aid && is_singular( 'page' ) && (int) get_queried_object_id() === $aid;
 }
 
-if ( ! function_exists( 'portal_theme_enqueue_analytics_page_assets' ) ) {
-	
-	function portal_theme_enqueue_analytics_page_assets() {
-		if ( wp_style_is( 'portal-analytics-page', 'enqueued' ) ) {
-			return;
-		}
-		$an_css = get_template_directory() . '/assets/css/analytics-page.css';
-		$an_js  = get_template_directory() . '/assets/js/analytics-page.js';
-		if ( file_exists( $an_css ) ) {
-			wp_enqueue_style(
-				'portal-analytics-page',
-				get_template_directory_uri() . '/assets/css/analytics-page.css',
-				array( 'portal-layout' ),
-				(string) filemtime( $an_css )
-			);
-		}
-		if ( file_exists( $an_js ) ) {
-			wp_enqueue_script(
-				'portal-analytics-page',
-				get_template_directory_uri() . '/assets/js/analytics-page.js',
-				array(),
-				(string) filemtime( $an_js ),
-				true
-			);
-		}
+function portal_theme_enqueue_analytics_page_assets() {
+	if ( ! portal_theme_is_analytics_page() || wp_style_is( 'portal-analytics-page', 'enqueued' ) ) {
+		return;
+	}
+	$an_css = get_template_directory() . '/assets/css/analytics-page.css';
+	$an_js  = get_template_directory() . '/assets/js/analytics-page.js';
+	if ( file_exists( $an_css ) ) {
+		wp_enqueue_style(
+			'portal-analytics-page',
+			get_template_directory_uri() . '/assets/css/analytics-page.css',
+			array( 'portal-layout' ),
+			(string) filemtime( $an_css )
+		);
+	}
+	if ( file_exists( $an_js ) ) {
+		wp_enqueue_script(
+			'portal-analytics-page',
+			get_template_directory_uri() . '/assets/js/analytics-page.js',
+			array(),
+			(string) filemtime( $an_js ),
+			true
+		);
 	}
 }
+add_action( 'wp_enqueue_scripts', 'portal_theme_enqueue_analytics_page_assets' );
 
 function portal_theme_analytics_get_page_id() {
 	$pages = get_pages(
@@ -166,7 +132,7 @@ function portal_theme_analytics_admin_new_task_notice() {
 		return;
 	}
 	echo '<div class="notice notice-info is-dismissible"><p>';
-	printf( esc_html__( 'Эта задача будет показана в блоке «Текущие задачи» на странице «%s» после публикации.', 'portal-theme' ), esc_html( get_the_title( $page ) ) );
+	printf( esc_html__( 'Задача появится на странице «%s».', 'portal-theme' ), esc_html( get_the_title( $page ) ) );
 	echo '</p></div>';
 }
 add_action( 'admin_notices', 'portal_theme_analytics_admin_new_task_notice' );
@@ -200,7 +166,7 @@ function portal_theme_analytics_page_tasks_metabox_render( $post ) {
 		)
 	);
 	?>
-	<p class="description"><?php esc_html_e( 'Карточки в блоке «Текущие задачи» на сайте. Основная работа — в отдельном пункте меню «Аналитика» (как «Медиабанк»): «Все задачи» и «Новая задача».', 'portal-theme' ); ?></p>
+	<p class="description"><?php esc_html_e( 'Задачи раздела. Создавайте их в меню «Аналитика».', 'portal-theme' ); ?></p>
 	<p>
 		<a href="<?php echo esc_url( $add_url ); ?>" class="button button-primary"><?php esc_html_e( 'Новая задача (с привязкой к странице)', 'portal-theme' ); ?></a>
 		<a href="<?php echo esc_url( $list_url ); ?>" class="button"><?php esc_html_e( 'Все задачи', 'portal-theme' ); ?></a>
@@ -238,7 +204,7 @@ function portal_theme_analytics_page_tasks_metabox_render( $post ) {
 		wp_reset_postdata();
 	else :
 		?>
-		<p><?php esc_html_e( 'Задач ещё нет — нажмите «Добавить задачу для этой страницы».', 'portal-theme' ); ?></p>
+		<p><?php esc_html_e( 'Задач ещё нет.', 'portal-theme' ); ?></p>
 	<?php endif; ?>
 	<?php
 }
@@ -351,99 +317,6 @@ function portal_theme_ensure_analytics_page() {
 }
 add_action( 'init', 'portal_theme_ensure_analytics_page', 98 );
 
-function portal_theme_analytics_default_popular_rows() {
-	$sub = __( 'Краткая информация', 'portal-theme' );
-	return array(
-		array(
-			'title' => __( 'Кейсы', 'portal-theme' ),
-			'sub'   => $sub,
-			'url'   => '',
-			'icon'  => 'yellow',
-		),
-		array(
-			'title' => __( 'Практика', 'portal-theme' ),
-			'sub'   => $sub,
-			'url'   => '',
-			'icon'  => 'green',
-		),
-		array(
-			'title' => __( 'Гайдлайны', 'portal-theme' ),
-			'sub'   => $sub,
-			'url'   => '',
-			'icon'  => 'yellow',
-		),
-	);
-}
-
-function portal_theme_analytics_get_popular_rows() {
-	$raw = get_option( 'portal_theme_analytics_popular', null );
-	if ( ! is_array( $raw ) || array() === $raw ) {
-		return portal_theme_analytics_default_popular_rows();
-	}
-	$out = array();
-	foreach ( array_slice( $raw, 0, 6 ) as $row ) {
-		if ( ! is_array( $row ) ) {
-			continue;
-		}
-		$icon = ( isset( $row['icon'] ) && 'green' === $row['icon'] ) ? 'green' : 'yellow';
-		$t    = isset( $row['title'] ) ? sanitize_text_field( (string) $row['title'] ) : '';
-		$s    = isset( $row['sub'] ) ? sanitize_text_field( (string) $row['sub'] ) : '';
-		$u    = isset( $row['url'] ) ? esc_url_raw( (string) $row['url'] ) : '';
-		if ( $t === '' && $s === '' && $u === '' ) {
-			continue;
-		}
-		$out[] = array(
-			'title' => $t,
-			'sub'   => $s,
-			'url'   => $u,
-			'icon'  => $icon,
-		);
-	}
-	return $out !== array() ? $out : portal_theme_analytics_default_popular_rows();
-}
-
-function portal_theme_analytics_task_menu_parent_slug() {
-	global $submenu;
-	$preferred = 'edit.php?post_type=portal_at_task';
-	if ( isset( $submenu[ $preferred ] ) ) {
-		return $preferred;
-	}
-	foreach ( array_keys( (array) $submenu ) as $key ) {
-		if ( ! is_string( $key ) ) {
-			continue;
-		}
-		if ( false !== strpos( $key, 'post_type=portal_at_task' ) || false !== strpos( $key, 'portal_at_task' ) ) {
-			return $key;
-		}
-	}
-	return $preferred;
-}
-
-function portal_theme_analytics_register_analytics_extra_submenus() {
-	static $done = false;
-	if ( $done ) {
-		return;
-	}
-	if ( ! post_type_exists( 'portal_at_task' ) ) {
-		return;
-	}
-	$parent = portal_theme_analytics_task_menu_parent_slug();
-
-	$task_obj = get_post_type_object( 'portal_at_task' );
-	$task_cap = ( $task_obj && isset( $task_obj->cap->edit_posts ) ) ? $task_obj->cap->edit_posts : 'edit_posts';
-
-	add_submenu_page(
-		$parent,
-		__( 'Настройки раздела «Аналитика»', 'portal-theme' ),
-		__( 'Настройки блоков', 'portal-theme' ),
-		'manage_options',
-		'portal-analytics-section-settings',
-		'portal_theme_analytics_settings_page_render'
-	);
-
-	$done = true;
-}
-
 function portal_theme_analytics_adjust_question_submenu() {
 	global $submenu;
 	$parent = 'edit.php?post_type=portal_at_task';
@@ -468,88 +341,62 @@ function portal_theme_analytics_adjust_question_submenu() {
 		}
 	}
 }
-add_action( 'admin_menu', 'portal_theme_analytics_register_analytics_extra_submenus', 20 );
-add_action( 'admin_menu', 'portal_theme_analytics_register_analytics_extra_submenus', 2000 );
 add_action( 'admin_menu', 'portal_theme_analytics_adjust_question_submenu', 9999 );
-
-function portal_theme_analytics_settings_page_render() {
-	if ( ! current_user_can( 'manage_options' ) ) {
-		wp_die( esc_html__( 'Недостаточно прав.', 'portal-theme' ) );
-	}
-	if ( isset( $_POST['portal_analytics_popular_save'] ) && isset( $_POST['portal_analytics_popular_nonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['portal_analytics_popular_nonce'] ) ), 'portal_analytics_popular_save' ) ) {
-		$rows = array();
-		$n    = isset( $_POST['pop_title'] ) && is_array( $_POST['pop_title'] ) ? count( $_POST['pop_title'] ) : 0;
-		for ( $i = 0; $i < $n; $i++ ) {
-			$icon = isset( $_POST['pop_icon'][ $i ] ) && 'green' === $_POST['pop_icon'][ $i ] ? 'green' : 'yellow';
-			$rows[] = array(
-				'title' => isset( $_POST['pop_title'][ $i ] ) ? sanitize_text_field( wp_unslash( $_POST['pop_title'][ $i ] ) ) : '',
-				'sub'   => isset( $_POST['pop_sub'][ $i ] ) ? sanitize_text_field( wp_unslash( $_POST['pop_sub'][ $i ] ) ) : '',
-				'url'   => isset( $_POST['pop_url'][ $i ] ) ? esc_url_raw( wp_unslash( $_POST['pop_url'][ $i ] ) ) : '',
-				'icon'  => $icon,
-			);
-		}
-		update_option( 'portal_theme_analytics_popular', $rows );
-		echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Сохранено.', 'portal-theme' ) . '</p></div>';
-	}
-	$raw  = get_option( 'portal_theme_analytics_popular', null );
-	$rows = array();
-	if ( is_array( $raw ) ) {
-		foreach ( array_slice( $raw, 0, 6 ) as $row ) {
-			if ( ! is_array( $row ) ) {
-				continue;
-			}
-			$rows[] = array(
-				'title' => isset( $row['title'] ) ? (string) $row['title'] : '',
-				'sub'   => isset( $row['sub'] ) ? (string) $row['sub'] : '',
-				'url'   => isset( $row['url'] ) ? (string) $row['url'] : '',
-				'icon'  => ( isset( $row['icon'] ) && 'green' === $row['icon'] ) ? 'green' : 'yellow',
-			);
-		}
-	} else {
-		$rows = portal_theme_analytics_default_popular_rows();
-	}
-	while ( count( $rows ) < 6 ) {
-		$rows[] = array( 'title' => '', 'sub' => '', 'url' => '', 'icon' => 'yellow' );
-	}
-	?>
-	<div class="wrap">
-		<h1><?php esc_html_e( 'Настройки раздела «Аналитика и эффективность»', 'portal-theme' ); ?></h1>
-		<p class="description"><?php esc_html_e( 'Блок «Популярные материалы» на странице раздела. Заголовок и подпись страницы (герой) задаются при редактировании самой страницы «Аналитика и эффективность» в разделе «Страницы».', 'portal-theme' ); ?></p>
-		<form method="post" action="">
-			<?php wp_nonce_field( 'portal_analytics_popular_save', 'portal_analytics_popular_nonce' ); ?>
-			<table class="widefat striped" style="max-width:920px;margin-top:12px;">
-				<thead>
-					<tr>
-						<th><?php esc_html_e( 'Заголовок', 'portal-theme' ); ?></th>
-						<th><?php esc_html_e( 'Подпись', 'portal-theme' ); ?></th>
-						<th><?php esc_html_e( 'Ссылка', 'portal-theme' ); ?></th>
-						<th><?php esc_html_e( 'Иконка', 'portal-theme' ); ?></th>
-					</tr>
-				</thead>
-				<tbody>
-					<?php foreach ( $rows as $i => $r ) : ?>
-						<tr>
-							<td><input type="text" class="large-text" name="pop_title[]" value="<?php echo esc_attr( $r['title'] ); ?>"></td>
-							<td><input type="text" class="large-text" name="pop_sub[]" value="<?php echo esc_attr( $r['sub'] ); ?>"></td>
-							<td><input type="url" class="large-text" name="pop_url[]" value="<?php echo esc_attr( $r['url'] ); ?>" placeholder="https://"></td>
-							<td>
-								<select name="pop_icon[]">
-									<option value="yellow" <?php selected( $r['icon'], 'yellow' ); ?>><?php esc_html_e( 'Жёлтая', 'portal-theme' ); ?></option>
-									<option value="green" <?php selected( $r['icon'], 'green' ); ?>><?php esc_html_e( 'Зелёная', 'portal-theme' ); ?></option>
-								</select>
-							</td>
-						</tr>
-					<?php endforeach; ?>
-				</tbody>
-			</table>
-			<p><button type="submit" name="portal_analytics_popular_save" class="button button-primary"><?php esc_html_e( 'Сохранить', 'portal-theme' ); ?></button></p>
-		</form>
-	</div>
-	<?php
-}
 
 function portal_theme_analytics_priority_slugs() {
 	return array( 'red', 'yellow', 'green' );
+}
+
+function portal_theme_analytics_orgs() {
+	if ( function_exists( 'portal_core_iv_workplaces' ) ) {
+		$orgs = portal_core_iv_workplaces();
+		if ( is_array( $orgs ) && $orgs !== array() ) {
+			return $orgs;
+		}
+	}
+	return array(
+		'gpo-belenergo'  => 'ГПО "Белэнерго"',
+		'brestenergo'    => 'РУП "Брестэнерго"',
+		'vitebskenergo'  => 'РУП "Витебскэнерго"',
+		'gomelenergo'    => 'РУП "Гомельэнерго"',
+		'grodnoenergo'   => 'РУП "Гродноэнерго"',
+		'minskenergo'    => 'РУП "Минскэнерго"',
+		'mogilevenergo'  => 'РУП "Могилевэнерго"',
+		'belaes'         => '"Белорусская АЭС"',
+		'other'          => 'Иные организации',
+		'belenergostroy' => '"Белэнергострой"',
+		'metz'           => 'ОАО "Мэтз имени В.И. Козлова"',
+	);
+}
+
+function portal_theme_analytics_sanitize_org( $slug ) {
+	$slug = sanitize_key( (string) $slug );
+	$orgs = portal_theme_analytics_orgs();
+	return isset( $orgs[ $slug ] ) ? $slug : '';
+}
+
+function portal_theme_analytics_get_task_org( $post_id ) {
+	$slug = get_post_meta( (int) $post_id, '_portal_at_org', true );
+	return portal_theme_analytics_sanitize_org( is_string( $slug ) ? $slug : '' );
+}
+
+function portal_theme_analytics_org_label( $slug ) {
+	$orgs = portal_theme_analytics_orgs();
+	return isset( $orgs[ $slug ] ) ? (string) $orgs[ $slug ] : '';
+}
+
+function portal_theme_analytics_filters_html() {
+	ob_start();
+	?>
+	<div class="analytics-org-filters" role="group" aria-label="<?php esc_attr_e( 'Организации', 'portal-theme' ); ?>">
+		<button type="button" class="analytics-org-filter is-active" data-org="all" aria-pressed="true"><?php esc_html_e( 'Все', 'portal-theme' ); ?></button>
+		<?php foreach ( portal_theme_analytics_orgs() as $slug => $label ) : ?>
+			<button type="button" class="analytics-org-filter" data-org="<?php echo esc_attr( $slug ); ?>" aria-pressed="false"><?php echo esc_html( $label ); ?></button>
+		<?php endforeach; ?>
+	</div>
+	<p class="analytics-org-empty" hidden><?php esc_html_e( 'Для этой организации пока нет материалов.', 'portal-theme' ); ?></p>
+	<?php
+	return (string) ob_get_clean();
 }
 
 function portal_theme_analytics_get_task_document_ids( $post_id ) {
@@ -571,7 +418,7 @@ function portal_theme_analytics_edit_form_after_title() {
 		return;
 	}
 	echo '<p class="description" style="margin:-6px 0 14px;">';
-	echo esc_html__( 'Название — заголовок карточки. «Цитата» (отрывок) — краткая информация под заголовком. Большое поле ниже — полный текст; на сайте оно открывается по кнопке «Показать». При необходимости прикрепите файлы в метабоксе «Документы к задаче».', 'portal-theme' );
+	echo esc_html__( 'Организация выбирается справа. Файлы добавляются в блоке «Документы к задаче».', 'portal-theme' );
 	echo '</p>';
 }
 add_action( 'edit_form_after_title', 'portal_theme_analytics_edit_form_after_title' );
@@ -615,7 +462,7 @@ function portal_theme_analytics_migrate_task_post_type_slug() {
 		return;
 	}
 	global $wpdb;
-	$legacy = 'portal_' . 'analytics_task';
+	$legacy = 'portal_analytics_task';
 	$wpdb->query(
 		$wpdb->prepare(
 			"UPDATE {$wpdb->posts} SET post_type = %s WHERE post_type = %s",
@@ -633,7 +480,7 @@ function portal_theme_analytics_redirect_legacy_task_admin_urls() {
 		return;
 	}
 	global $pagenow;
-	$legacy = 'portal_' . 'analytics_task';
+	$legacy = 'portal_analytics_task';
 	if ( empty( $_GET['post_type'] ) ) {
 		return;
 	}
@@ -685,6 +532,71 @@ function portal_theme_analytics_register_cpt() {
 }
 add_action( 'init', 'portal_theme_analytics_register_cpt' );
 
+function portal_theme_analytics_task_columns( $columns ) {
+	$out = array();
+	foreach ( $columns as $key => $label ) {
+		$out[ $key ] = $label;
+		if ( 'title' === $key ) {
+			$out['portal_at_org'] = __( 'Организация', 'portal-theme' );
+		}
+	}
+	if ( ! isset( $out['portal_at_org'] ) ) {
+		$out['portal_at_org'] = __( 'Организация', 'portal-theme' );
+	}
+	return $out;
+}
+add_filter( 'manage_portal_at_task_posts_columns', 'portal_theme_analytics_task_columns' );
+
+function portal_theme_analytics_task_column( $column, $post_id ) {
+	if ( 'portal_at_org' !== $column ) {
+		return;
+	}
+	$label = portal_theme_analytics_org_label( portal_theme_analytics_get_task_org( $post_id ) );
+	echo $label !== '' ? esc_html( $label ) : '-';
+}
+add_action( 'manage_portal_at_task_posts_custom_column', 'portal_theme_analytics_task_column', 10, 2 );
+
+function portal_theme_analytics_admin_org_dropdown( $post_type ) {
+	if ( 'portal_at_task' !== $post_type ) {
+		return;
+	}
+	$current = isset( $_GET['portal_at_org'] ) ? portal_theme_analytics_sanitize_org( wp_unslash( $_GET['portal_at_org'] ) ) : '';
+	echo '<label class="screen-reader-text" for="portal_at_org_filter">' . esc_html__( 'Организация', 'portal-theme' ) . '</label>';
+	echo '<select name="portal_at_org" id="portal_at_org_filter">';
+	echo '<option value="">' . esc_html__( 'Все организации', 'portal-theme' ) . '</option>';
+	foreach ( portal_theme_analytics_orgs() as $slug => $label ) {
+		echo '<option value="' . esc_attr( $slug ) . '"' . selected( $current, $slug, false ) . '>' . esc_html( $label ) . '</option>';
+	}
+	echo '</select>';
+}
+add_action( 'restrict_manage_posts', 'portal_theme_analytics_admin_org_dropdown' );
+
+function portal_theme_analytics_admin_org_query( $query ) {
+	if ( ! is_admin() || ! $query->is_main_query() ) {
+		return;
+	}
+	if ( 'portal_at_task' !== $query->get( 'post_type' ) ) {
+		return;
+	}
+	if ( empty( $_GET['portal_at_org'] ) ) {
+		return;
+	}
+	$org = portal_theme_analytics_sanitize_org( wp_unslash( $_GET['portal_at_org'] ) );
+	if ( $org === '' ) {
+		return;
+	}
+	$meta_query = $query->get( 'meta_query' );
+	if ( ! is_array( $meta_query ) ) {
+		$meta_query = array();
+	}
+	$meta_query[] = array(
+		'key'   => '_portal_at_org',
+		'value' => $org,
+	);
+	$query->set( 'meta_query', $meta_query );
+}
+add_action( 'pre_get_posts', 'portal_theme_analytics_admin_org_query' );
+
 function portal_theme_analytics_register_question_cpt() {
 	register_post_type(
 		'portal_at_question',
@@ -730,12 +642,12 @@ add_filter( 'manage_portal_at_question_posts_columns', 'portal_theme_analytics_q
 
 function portal_theme_analytics_question_column( $column, $post_id ) {
 	if ( 'portal_at_q_text' === $column ) {
-		echo esc_html( wp_html_excerpt( (string) get_post_field( 'post_content', $post_id ), 180, '…' ) );
+		echo esc_html( wp_html_excerpt( (string) get_post_field( 'post_content', $post_id ), 180, '...' ) );
 		return;
 	}
 	if ( 'portal_at_q_ip' === $column ) {
 		$ip = get_post_meta( $post_id, '_portal_at_q_ip', true );
-		echo is_string( $ip ) && $ip !== '' ? esc_html( $ip ) : '—';
+		echo is_string( $ip ) && $ip !== '' ? esc_html( $ip ) : '-';
 	}
 }
 add_action( 'manage_portal_at_question_posts_custom_column', 'portal_theme_analytics_question_column', 10, 2 );
@@ -770,24 +682,13 @@ function portal_theme_analytics_store_visitor_question( $text ) {
 	if ( ! post_type_exists( 'portal_at_question' ) ) {
 		return 0;
 	}
-	$title = wp_html_excerpt( $text, 78, '…' );
+	$title = wp_html_excerpt( $text, 78, '...' );
 	if ( $title === '' ) {
 		$title = __( 'Вопрос с формы «Аналитика»', 'portal-theme' );
 	}
-	$author_id = function_exists( 'portal_theme_analytics_section_page_author_id' )
-		? portal_theme_analytics_section_page_author_id()
-		: 1;
+	$author_id = portal_theme_analytics_section_page_author_id();
 	if ( $author_id <= 0 || ! get_userdata( $author_id ) ) {
-		$admins = get_users(
-			array(
-				'role'    => 'administrator',
-				'number'  => 1,
-				'orderby' => 'ID',
-				'order'   => 'ASC',
-				'fields'  => 'ID',
-			)
-		);
-		$author_id = ! empty( $admins ) ? (int) $admins[0] : 1;
+		$author_id = 1;
 	}
 	$prev_uid = get_current_user_id();
 	wp_set_current_user( $author_id );
@@ -824,9 +725,6 @@ function portal_theme_analytics_store_visitor_question( $text ) {
 	wp_set_current_user( $prev_uid );
 
 	if ( is_wp_error( $post_id ) ) {
-		if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
-			error_log( 'portal_at_question insert: ' . $post_id->get_error_message() );
-		}
 		$post_id = 0;
 	}
 	if ( ! $post_id ) {
@@ -928,7 +826,7 @@ function portal_theme_analytics_documents_metabox_render( $post ) {
 	$ids = portal_theme_analytics_get_task_document_ids( $post->ID );
 	$value = $ids !== array() ? implode( ',', $ids ) : '';
 	?>
-	<p class="description"><?php esc_html_e( 'Добавьте один или несколько файлов. На сайте ссылки появятся в окне с полным текстом задачи.', 'portal-theme' ); ?></p>
+	<p class="description"><?php esc_html_e( 'Файлы из медиатеки. Они откроются вместе с текстом задачи.', 'portal-theme' ); ?></p>
 	<style>
 		.portal-at-docs-list { list-style: none; margin: 0 0 12px; padding: 0; max-width: 640px; }
 		.portal-at-docs-item { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #dcdcde; }
@@ -970,10 +868,20 @@ function portal_theme_analytics_metabox_render( $post ) {
 	if ( ! in_array( $priority, portal_theme_analytics_priority_slugs(), true ) ) {
 		$priority = 'red';
 	}
+	$org = portal_theme_analytics_get_task_org( $post->ID );
 	?>
 	<p>
+		<label for="portal_at_org"><strong><?php esc_html_e( 'Организация', 'portal-theme' ); ?></strong></label><br>
+		<select name="portal_at_org" id="portal_at_org" class="widefat">
+			<option value=""><?php esc_html_e( 'Выберите организацию', 'portal-theme' ); ?></option>
+			<?php foreach ( portal_theme_analytics_orgs() as $slug => $label ) : ?>
+				<option value="<?php echo esc_attr( $slug ); ?>" <?php selected( $org, $slug ); ?>><?php echo esc_html( $label ); ?></option>
+			<?php endforeach; ?>
+		</select>
+	</p>
+	<p>
 		<label for="portal_at_deadline"><strong><?php esc_html_e( 'Дедлайн', 'portal-theme' ); ?></strong></label><br>
-		<input type="text" class="widefat" name="portal_at_deadline" id="portal_at_deadline" value="<?php echo esc_attr( $deadline ); ?>" placeholder="<?php esc_attr_e( 'например 15.03.2026', 'portal-theme' ); ?>">
+		<input type="text" class="widefat" name="portal_at_deadline" id="portal_at_deadline" value="<?php echo esc_attr( $deadline ); ?>" placeholder="<?php esc_attr_e( '15.03.2026', 'portal-theme' ); ?>">
 	</p>
 	<p>
 		<label for="portal_at_priority"><strong><?php esc_html_e( 'Индикатор на карточке', 'portal-theme' ); ?></strong></label><br>
@@ -983,7 +891,6 @@ function portal_theme_analytics_metabox_render( $post ) {
 			<option value="green" <?php selected( $priority, 'green' ); ?>><?php esc_html_e( 'Зелёный', 'portal-theme' ); ?></option>
 		</select>
 	</p>
-	<p class="description"><?php esc_html_e( 'Краткий текст под заголовком — поле «Цитата» (отрывок) на экране редактирования.', 'portal-theme' ); ?></p>
 	<?php
 }
 
@@ -1007,6 +914,13 @@ function portal_theme_analytics_save_meta( $post_id ) {
 		$pr = 'red';
 	}
 	update_post_meta( $post_id, '_portal_at_priority', $pr );
+
+	$org = isset( $_POST['portal_at_org'] ) ? portal_theme_analytics_sanitize_org( wp_unslash( $_POST['portal_at_org'] ) ) : '';
+	if ( $org !== '' ) {
+		update_post_meta( $post_id, '_portal_at_org', $org );
+	} else {
+		delete_post_meta( $post_id, '_portal_at_org' );
+	}
 
 	if ( isset( $_POST['portal_at_documents'] ) ) {
 		$doc_raw = sanitize_text_field( wp_unslash( $_POST['portal_at_documents'] ) );
@@ -1066,6 +980,8 @@ function portal_theme_analytics_task_card_html( $post_id ) {
 	}
 	$deadline = get_post_meta( $post_id, '_portal_at_deadline', true );
 	$deadline = is_string( $deadline ) ? $deadline : '';
+	$org      = portal_theme_analytics_get_task_org( $post_id );
+	$org_label = portal_theme_analytics_org_label( $org );
 	$excerpt  = $post->post_excerpt;
 	if ( ! is_string( $excerpt ) || $excerpt === '' ) {
 		$excerpt = __( 'Краткая/необходимая информация', 'portal-theme' );
@@ -1076,10 +992,13 @@ function portal_theme_analytics_task_card_html( $post_id ) {
 
 	ob_start();
 	?>
-	<article id="<?php echo esc_attr( 'analytics-task-' . (string) $post_id ); ?>" class="analytics-task-card" data-task-id="<?php echo esc_attr( (string) $post_id ); ?>">
+	<article id="<?php echo esc_attr( 'analytics-task-' . (string) $post_id ); ?>" class="analytics-task-card" data-task-id="<?php echo esc_attr( (string) $post_id ); ?>" data-org="<?php echo esc_attr( $org ); ?>">
 		<span class="analytics-task-card__badge analytics-task-card__badge--<?php echo esc_attr( $priority ); ?>" title="<?php esc_attr_e( 'Приоритет', 'portal-theme' ); ?>" aria-hidden="true"><?php echo esc_html( $mark ); ?></span>
 		<div class="analytics-task-card__body">
 			<h2 class="analytics-task-card__title"><?php echo esc_html( get_the_title( $post ) ); ?></h2>
+			<?php if ( $org_label !== '' ) : ?>
+				<p class="analytics-task-card__org"><?php echo esc_html( $org_label ); ?></p>
+			<?php endif; ?>
 			<p class="analytics-task-card__excerpt"><?php echo esc_html( wp_strip_all_tags( $excerpt ) ); ?></p>
 			<p class="analytics-task-card__deadline">
 				<?php
@@ -1160,7 +1079,7 @@ function portal_theme_analytics_task_modal_template_html( $post_id ) {
 }
 
 function portal_theme_analytics_question_redirect_base() {
-	if ( function_exists( 'portal_theme_is_analytics_page' ) && portal_theme_is_analytics_page() ) {
+	if ( portal_theme_is_analytics_page() ) {
 		$qid = (int) get_queried_object_id();
 		if ( $qid > 0 ) {
 			$link = get_permalink( $qid );
@@ -1173,13 +1092,11 @@ function portal_theme_analytics_question_redirect_base() {
 	if ( $ref ) {
 		return remove_query_arg( 'analytics_ask', $ref );
 	}
-	if ( function_exists( 'portal_theme_analytics_get_page_id' ) ) {
-		$aid = portal_theme_analytics_get_page_id();
-		if ( $aid ) {
-			$link = get_permalink( $aid );
-			if ( is_string( $link ) && $link !== '' ) {
-				return remove_query_arg( 'analytics_ask', $link );
-			}
+	$aid = portal_theme_analytics_get_page_id();
+	if ( $aid ) {
+		$link = get_permalink( $aid );
+		if ( is_string( $link ) && $link !== '' ) {
+			return remove_query_arg( 'analytics_ask', $link );
 		}
 	}
 	return home_url( '/' );
