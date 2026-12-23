@@ -75,10 +75,11 @@ img {
 
 .portal-sidebar__socials {
     display: flex;
+    justify-content: center;
+    align-items: center;
     gap: 8px;
     flex-wrap: wrap;
     margin-top: 30px;
-    
 }
 
 .portal-sidebar__socials a {

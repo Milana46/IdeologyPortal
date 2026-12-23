@@ -117,13 +117,8 @@ if ( ! defined( 'ABSPATH' ) ) {
         <a href="https://www.instagram.com/belenergo?igsh=MXZrMjVvMHpqZGd5NQ==" aria-label="Instagram">
             <img src="<?php echo esc_url( get_template_directory_uri() . '/assets/img/icon_instagram.png' ); ?>">
         </a>
-
         <a href="https://t.me/belenergo" aria-label="Telegram">
-            <img  src="<?php echo esc_url( get_template_directory_uri() . '/assets/img/icon_telegram.png' ); ?>">
-        </a>
-
-        <a href="#" aria-label="Viber">
-            <img src="<?php echo esc_url( get_template_directory_uri() . '/assets/img/icon_viber.png' ); ?>" alt="">
+            <img src="<?php echo esc_url( get_template_directory_uri() . '/assets/img/icon_telegram.png' ); ?>">
         </a>
     </div>
 </aside>

@@ -67,7 +67,7 @@ add_action(
             'portal-layout',
             get_template_directory_uri() . '/assets/css/layout.css',
             array( 'portal-theme-style' ),
-            '0.3.0'
+            (string) filemtime( get_template_directory() . '/assets/css/layout.css' )
         );
 
         if ( is_front_page() ) {
